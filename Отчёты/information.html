@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>CNN vs FFNN — сравнение</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e3a5f 0%, #0f2840 100%);
+      padding: 32px 40px;
+      border-bottom: 2px solid #2d5a8e;
+    }
+    header h1 { font-size: 2rem; font-weight: 700; color: #60a5fa; }
+    header p  { margin-top: 8px; color: #94a3b8; font-size: 1rem; }
+
+    nav {
+      display: flex;
+      gap: 8px;
+      padding: 16px 40px;
+      background: #161b27;
+      border-bottom: 1px solid #2d3748;
+      flex-wrap: wrap;
+    }
+    nav button {
+      padding: 8px 20px;
+      border: 1px solid #2d5a8e;
+      border-radius: 6px;
+      background: transparent;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all .2s;
+    }
+    nav button:hover, nav button.active {
+      background: #2d5a8e;
+      color: #fff;
+      border-color: #60a5fa;
+    }
+
+    main { padding: 32px 40px; max-width: 1200px; margin: 0 auto; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    h2 { font-size: 1.5rem; color: #60a5fa; margin-bottom: 20px; }
+    h3 { font-size: 1.1rem; color: #93c5fd; margin: 20px 0 10px; }
+
+    /* ── Cards ── */
+    .cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: #1a2235;
+      border: 1px solid #2d3748;
+      border-radius: 12px;
+      padding: 20px 24px;
+    }
+    .card.ffnn { border-top: 3px solid #f97316; }
+    .card.cnn  { border-top: 3px solid #22c55e; }
+    .card.mobilenet { border-top: 3px solid #a855f7; }
+
+    .card h3 { margin-top: 0; }
+    .card.ffnn h3 { color: #fb923c; }
+    .card.cnn  h3 { color: #4ade80; }
+    .card.mobilenet h3 { color: #c084fc; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .badge.orange { background: #7c2d12; color: #fb923c; }
+    .badge.green  { background: #14532d; color: #4ade80; }
+    .badge.purple { background: #3b0764; color: #c084fc; }
+
+    p { line-height: 1.7; color: #cbd5e1; font-size: 0.95rem; }
+    ul { padding-left: 18px; }
+    ul li { margin: 6px 0; line-height: 1.6; color: #cbd5e1; font-size: 0.95rem; }
+
+    /* ── Architecture diagrams ── */
+    .arch { background: #111827; border-radius: 12px; padding: 24px; margin-bottom: 20px; overflow-x: auto; }
+
+    canvas { display: block; margin: 0 auto; }
+
+    /* ── Comparison table ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 24px;
+      font-size: 0.9rem;
+    }
+    th {
+      background: #1e293b;
+      padding: 12px 16px;
+      text-align: left;
+      color: #93c5fd;
+      border-bottom: 2px solid #2d5a8e;
+    }
+    td {
+      padding: 11px 16px;
+      border-bottom: 1px solid #1e293b;
+      color: #cbd5e1;
+      vertical-align: top;
+    }
+    tr:hover td { background: #1a2235; }
+    td:first-child { color: #e2e8f0; font-weight: 500; }
+    .good  { color: #4ade80; }
+    .bad   { color: #f87171; }
+    .mid   { color: #fbbf24; }
+
+    /* ── Code block ── */
+    pre {
+      background: #0d1117;
+      border: 1px solid #2d3748;
+      border-radius: 8px;
+      padding: 16px;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      line-height: 1.6;
+      color: #e2e8f0;
+    }
+    .kw { color: #c084fc; }
+    .str { color: #4ade80; }
+    .cm { color: #6b7280; font-style: italic; }
+    .num { color: #fb923c; }
+    .fn { color: #60a5fa; }
+
+    /* ── Info box ── */
+    .info-box {
+      background: #1e3a5f;
+      border-left: 4px solid #60a5fa;
+      border-radius: 0 8px 8px 0;
+      padding: 14px 18px;
+      margin: 16px 0;
+      color: #bfdbfe;
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+    .warn-box {
+      background: #422006;
+      border-left: 4px solid #f97316;
+      border-radius: 0 8px 8px 0;
+      padding: 14px 18px;
+      margin: 16px 0;
+      color: #fed7aa;
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>CNN vs FFNN — полное сравнение</h1>
+  <p>Архитектуры, принцип работы, отличия и применение в задаче классификации изображений</p>
+</header>
+
+<nav>
+  <button class="active" onclick="show('overview', this)">Обзор</button>
+  <button onclick="show('ffnn', this)">FFNN — полносвязная сеть</button>
+  <button onclick="show('cnn', this)">CNN — свёрточная сеть</button>
+  <button onclick="show('compare', this)">Сравнение</button>
+  <button onclick="show('transfer', this)">Transfer Learning</button>
+  <button onclick="show('project', this)">В нашем проекте</button>
+</nav>
+
+<main>
+
+<!-- ══════════════════════ ОБЗОР ══════════════════════ -->
+<div class="section active" id="overview">
+  <h2>Что такое нейронные сети?</h2>
+  <p>Нейронная сеть — это математическая модель, которая учится на примерах. Она состоит из слоёв «нейронов» (узлов), каждый из которых умножает входные данные на веса и применяет функцию активации. В задаче классификации изображений сеть получает пиксели и возвращает вероятность принадлежности к каждому классу.</p>
+
+  <div class="arch">
+    <canvas id="overviewCanvas" width="900" height="260"></canvas>
+  </div>
+
+  <div class="cards">
+    <div class="card ffnn">
+      <span class="badge orange">FFNN</span>
+      <h3>Полносвязная сеть (Fully Connected / MLP)</h3>
+      <p>Каждый нейрон соединён со всеми нейронами следующего слоя. Изображение перед подачей <strong>разворачивается в плоский вектор</strong> (100×100×3 = 30 000 чисел). Сеть не знает, что пиксели расположены рядом — для неё это просто числа.</p>
+    </div>
+    <div class="card cnn">
+      <span class="badge green">CNN</span>
+      <h3>Свёрточная сеть (Convolutional Neural Network)</h3>
+      <p>Специально разработана для изображений. Использует <strong>свёрточные фильтры</strong>, которые «скользят» по изображению и ищут локальные признаки: края, углы, текстуры. Пространственная структура сохраняется.</p>
+    </div>
+  </div>
+
+  <div class="info-box">
+    💡 <strong>Главный принцип:</strong> FFNN смотрит на весь набор пикселей сразу как на независимые числа. CNN анализирует изображение поблочно, находит локальные признаки и строит иерархию: края → формы → объекты.
+  </div>
+</div>
+
+<!-- ══════════════════════ FFNN ══════════════════════ -->
+<div class="section" id="ffnn">
+  <h2>FFNN — полносвязная нейронная сеть</h2>
+
+  <div class="arch">
+    <canvas id="ffnnCanvas" width="900" height="300"></canvas>
+  </div>
+
+  <h3>Как работает</h3>
+  <p>Каждый нейрон вычисляет взвешенную сумму всех входов и применяет функцию активации:</p>
+  <pre><span class="cm"># y = activation(w₁·x₁ + w₂·x₂ + ... + wₙ·xₙ + b)</span>
+<span class="cm"># ReLU: f(x) = max(0, x)  — самая популярная активация для скрытых слоёв</span>
+<span class="cm"># sigmoid: f(x) = 1/(1+e⁻ˣ) — для бинарного выходного слоя (0...1)</span>
+
+model = <span class="fn">Sequential</span>([
+    <span class="fn">Dense</span>(<span class="num">256</span>, activation=<span class="str">'relu'</span>, input_shape=(<span class="num">30000</span>,)),  <span class="cm"># 100×100×3 → 256</span>
+    <span class="fn">Dropout</span>(<span class="num">0.5</span>),                                          <span class="cm"># регуляризация</span>
+    <span class="fn">Dense</span>(<span class="num">128</span>, activation=<span class="str">'relu'</span>),
+    <span class="fn">Dense</span>(<span class="num">1</span>, activation=<span class="str">'sigmoid'</span>)                          <span class="cm"># выход: P(yo-yo)</span>
+])</pre>
+
+  <h3>Сильные стороны</h3>
+  <ul>
+    <li>Простая архитектура — легко понять и реализовать</li>
+    <li>Быстро обучается при небольшом числе признаков</li>
+    <li>Хорошо работает с табличными данными (не изображения)</li>
+  </ul>
+
+  <h3>Слабые стороны при работе с изображениями</h3>
+  <ul>
+    <li><strong>Взрыв параметров:</strong> изображение 100×100×3 = 30 000 входов. Первый слой из 256 нейронов → 30 000 × 256 = <strong>7.7 млн параметров</strong> только в одном слое</li>
+    <li><strong>Нет пространственной инвариантности:</strong> если объект сдвинуть на 1 пиксель — сеть воспринимает это как полностью другое изображение</li>
+    <li><strong>Нет использования локальной структуры:</strong> пиксели (0,0) и (0,1) стоят рядом, но сеть их не связывает</li>
+    <li><strong>Переобучение:</strong> миллионы параметров на 168 изображений — сеть просто «зазубривает» данные</li>
+  </ul>
+
+  <div class="warn-box">
+    ⚠️ <strong>Почему FFNN плохо работала в нашем проекте:</strong> ~168 обучающих изображений vs ~7–15 млн параметров. Это как учить студента по 168 примерам, но он должен запомнить 15 миллионов правил. Итог — переобучение: train accuracy 87%, val accuracy 45%.
+  </div>
+</div>
+
+<!-- ══════════════════════ CNN ══════════════════════ -->
+<div class="section" id="cnn">
+  <h2>CNN — свёрточная нейронная сеть</h2>
+
+  <div class="arch">
+    <canvas id="cnnCanvas" width="900" height="320"></canvas>
+  </div>
+
+  <h3>Ключевые операции</h3>
+  <div class="cards">
+    <div class="card cnn">
+      <h3>Свёртка (Conv2D)</h3>
+      <p>Небольшой фильтр (3×3 или 5×5) «скользит» по всему изображению и вычисляет скалярное произведение с каждым патчем. Один фильтр ищет один конкретный признак (например, горизонтальный край). 32 фильтра = 32 разных признака одновременно. <strong>Один фильтр 3×3×3 = всего 27 параметров</strong> — против 30 000 у Dense-слоя.</p>
+    </div>
+    <div class="card cnn">
+      <h3>Пулинг (MaxPooling2D)</h3>
+      <p>Уменьшает карту признаков в 2 раза, беря максимум в каждом блоке 2×2. Это даёт <strong>пространственную инвариантность</strong>: если признак сдвинулся на 1–2 пикселя, пулинг всё равно его «поймает». Также снижает число параметров.</p>
+    </div>
+  </div>
+
+  <pre><span class="cm"># Свёрточный блок — базовая единица CNN</span>
+<span class="fn">Conv2D</span>(<span class="num">32</span>, (<span class="num">3</span>,<span class="num">3</span>), activation=<span class="str">'relu'</span>, padding=<span class="str">'same'</span>),  <span class="cm"># 32 фильтра 3×3</span>
+<span class="fn">BatchNormalization</span>(),                                   <span class="cm"># нормализация активаций</span>
+<span class="fn">MaxPooling2D</span>((<span class="num">2</span>,<span class="num">2</span>)),                                     <span class="cm"># 100×100 → 50×50</span>
+
+<span class="cm"># Иерархия признаков по блокам:</span>
+<span class="cm"># Блок 1 (32 фильтра):  края, градиенты, простые текстуры</span>
+<span class="cm"># Блок 2 (64 фильтра):  углы, кривые, паттерны</span>
+<span class="cm"># Блок 3 (128 фильтров): части объектов, сложные формы</span></pre>
+
+  <h3>BatchNormalization</h3>
+  <p>Нормализует выходы слоя внутри батча: вычитает среднее, делит на стандартное отклонение. Это ускоряет обучение, позволяет использовать больший learning rate и снижает чувствительность к инициализации весов.</p>
+
+  <h3>Dropout</h3>
+  <p>Во время обучения случайно «выключает» заданный процент нейронов. Модель не может полагаться на конкретные нейроны → вынуждена учить распределённые представления → снижается переобучение.</p>
+
+  <div class="info-box">
+    💡 <strong>Почему CNN намного эффективнее для изображений:</strong> вместо 7 млн параметров в Dense-слое — <strong>32 фильтра × 27 параметров = 864 параметра</strong> в Conv2D-слое. При этом фильтр ищет признак во всём изображении, а не только в одной точке.
+  </div>
+</div>
+
+<!-- ══════════════════════ СРАВНЕНИЕ ══════════════════════ -->
+<div class="section" id="compare">
+  <h2>Подробное сравнение FFNN и CNN</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Параметр</th>
+        <th>FFNN (полносвязная)</th>
+        <th>CNN (свёрточная)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Входные данные</td>
+        <td>Плоский вектор (30 000 чисел)</td>
+        <td>Изображение (100×100×3) — структура сохранена</td>
+      </tr>
+      <tr>
+        <td>Число параметров</td>
+        <td class="bad">~7–15 млн (очень много)</td>
+        <td class="good">~500 тыс. (значительно меньше)</td>
+      </tr>
+      <tr>
+        <td>Пространственная структура</td>
+        <td class="bad">Игнорируется — пиксели независимы</td>
+        <td class="good">Используется — соседние пиксели связаны</td>
+      </tr>
+      <tr>
+        <td>Инвариантность к сдвигу</td>
+        <td class="bad">Нет — сдвиг = новое изображение</td>
+        <td class="good">Частичная — пулинг сглаживает сдвиги</td>
+      </tr>
+      <tr>
+        <td>Риск переобучения (малый датасет)</td>
+        <td class="bad">Критически высокий</td>
+        <td class="mid">Умеренный</td>
+      </tr>
+      <tr>
+        <td>Точность на изображениях</td>
+        <td class="bad">Низкая (~50–60%)</td>
+        <td class="good">Высокая (~75–90%)</td>
+      </tr>
+      <tr>
+        <td>Скорость обучения</td>
+        <td class="mid">Средняя</td>
+        <td class="mid">Медленнее из-за свёрток</td>
+      </tr>
+      <tr>
+        <td>Интерпретируемость</td>
+        <td class="mid">Сложно — веса связывают всё со всем</td>
+        <td class="good">Фильтры можно визуализировать</td>
+      </tr>
+      <tr>
+        <td>Лучше применять для</td>
+        <td>Табличные данные, текст (простой), аудио</td>
+        <td>Изображения, видео, пространственные данные</td>
+      </tr>
+      <tr>
+        <td>Функция потерь (2 класса)</td>
+        <td colspan="2" style="text-align:center; color:#fbbf24;">binary_crossentropy + sigmoid (оба варианта)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Почему у FFNN была точность ~46%?</h3>
+  <div class="warn-box">
+    <strong>Соотношение данных и параметров:</strong><br>
+    • FFNN (256→128→64): ~7.8 млн параметров / 168 примеров = <strong>46 000 параметров на один пример</strong><br>
+    • CNN (32→64→128 + Dense): ~500 тыс. параметров / 168 примеров = <strong>3 000 параметров на один пример</strong><br><br>
+    Оптимально: 10–100 параметров на пример. FFNN превышает норму в 460–4600 раз.
+  </div>
+</div>
+
+<!-- ══════════════════════ TRANSFER LEARNING ══════════════════════ -->
+<div class="section" id="transfer">
+  <h2>Transfer Learning — перенос знаний</h2>
+
+  <div class="arch">
+    <canvas id="transferCanvas" width="900" height="280"></canvas>
+  </div>
+
+  <div class="card mobilenet" style="margin-bottom:20px;">
+    <span class="badge purple">MobileNetV2</span>
+    <h3>Что такое transfer learning?</h3>
+    <p>Вместо обучения с нуля берём модель, уже обученную на огромном датасете (ImageNet: 1.4 млн изображений, 1000 классов). Нижние слои такой сети уже умеют распознавать универсальные признаки — края, текстуры, формы. Мы заменяем только финальный классификатор и обучаем его на наших данных.</p>
+  </div>
+
+  <h3>Две фазы обучения в NS_CNN_2_mobilenet.py</h3>
+  <table>
+    <thead>
+      <tr><th>Фаза</th><th>Что делается</th><th>Learning rate</th><th>Зачем</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1 — Head training</td>
+        <td>База заморожена, обучаем только Dense-голову</td>
+        <td class="good">1e-3</td>
+        <td>Быстро настраиваем классификатор под наши классы</td>
+      </tr>
+      <tr>
+        <td>2 — Fine-tuning</td>
+        <td>Размораживаем верхние 30 слоёв базы</td>
+        <td class="good">1e-5 (очень мал)</td>
+        <td>Адаптируем высокоуровневые признаки; маленький lr не «ломает» предобученные веса</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <pre><span class="cm"># Загружаем предобученную базу</span>
+base = <span class="fn">MobileNetV2</span>(weights=<span class="str">'imagenet'</span>, include_top=<span class="kw">False</span>, input_shape=(<span class="num">128</span>,<span class="num">128</span>,<span class="num">3</span>))
+base.trainable = <span class="kw">False</span>              <span class="cm"># фаза 1: заморозить</span>
+
+<span class="cm"># Наша голова</span>
+x = <span class="fn">GlobalAveragePooling2D</span>()(base.output)
+x = <span class="fn">Dense</span>(<span class="num">128</span>, activation=<span class="str">'relu'</span>)(x)
+x = <span class="fn">Dropout</span>(<span class="num">0.4</span>)(x)
+output = <span class="fn">Dense</span>(<span class="num">1</span>, activation=<span class="str">'sigmoid'</span>)(x)
+
+<span class="cm"># Фаза 2: разморозить верхние 30 слоёв</span>
+base.trainable = <span class="kw">True</span>
+<span class="kw">for</span> layer <span class="kw">in</span> base.layers[:-<span class="num">30</span>]:
+    layer.trainable = <span class="kw">False</span></pre>
+
+  <div class="info-box">
+    💡 <strong>Ожидаемый результат:</strong> CNN с нуля на 168 изображениях — ~65–75%. MobileNetV2 transfer learning — <strong>85–95%</strong>. Разница достигается за счёт знаний, «перенесённых» с 1.4 млн изображений ImageNet.
+  </div>
+</div>
+
+<!-- ══════════════════════ ПРОЕКТ ══════════════════════ -->
+<div class="section" id="project">
+  <h2>Архитектуры в нашем проекте</h2>
+
+  <div class="cards">
+    <div class="card ffnn">
+      <span class="badge orange">lab2 / NS_PR_1_ffnn.py</span>
+      <h3>FFNN — полносвязная сеть</h3>
+      <ul>
+        <li>Вход: вектор 30 000 чисел (100×100×3, развёрнутый)</li>
+        <li>Слои: 256 → 128 → 64 → 1 (sigmoid)</li>
+        <li>Регуляризация: L2 (1e-3) + Dropout (0.5 / 0.4 / 0.3)</li>
+        <li>Потери: binary_crossentropy</li>
+        <li>Оптимизатор: Adam, lr=1e-3</li>
+        <li>Сохраняется в: <code>classifier/ffnn_classifier.keras</code></li>
+      </ul>
+    </div>
+    <div class="card cnn">
+      <span class="badge green">lab3 / NS_CNN_1.py</span>
+      <h3>CNN — свёрточная сеть (с нуля)</h3>
+      <ul>
+        <li>Вход: изображение 100×100×3</li>
+        <li>3 свёрточных блока: 32 → 64 → 128 фильтров</li>
+        <li>BatchNormalization после каждой свёртки</li>
+        <li>Голова: Dense(128) → Dropout(0.5) → Dense(64) → Dense(1, sigmoid)</li>
+        <li>Потери: binary_crossentropy</li>
+        <li>Оптимизатор: Adam, lr=1e-4</li>
+        <li>Сохраняется в: <code>classifier/cnn_classifier.h5</code></li>
+      </ul>
+    </div>
+    <div class="card mobilenet">
+      <span class="badge purple">lab3 / NS_CNN_2_mobilenet.py</span>
+      <h3>MobileNetV2 — transfer learning</h3>
+      <ul>
+        <li>Вход: изображение 128×128×3 (RGB, пиксели в [-1,1])</li>
+        <li>База: MobileNetV2 (предобучена на ImageNet)</li>
+        <li>Голова: GlobalAvgPool → Dense(128) → Dropout(0.4) → Dense(1, sigmoid)</li>
+        <li>Фаза 1: lr=1e-3 (база заморожена)</li>
+        <li>Фаза 2: lr=1e-5 (верхние 30 слоёв разморожены)</li>
+        <li>Сохраняется в: <code>classifier/mobilenet_classifier.h5</code></li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Классы датасета</h3>
+  <table>
+    <thead><tr><th>Метка</th><th>Класс</th><th>Изображений</th></tr></thead>
+    <tbody>
+      <tr><td>0</td><td>bulldozer</td><td>110</td></tr>
+      <tr><td>1</td><td>yo-yo</td><td>100</td></tr>
+      <tr><td>—</td><td><strong>Итого</strong></td><td><strong>210</strong> (~168 train / ~42 test)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="info-box">
+    💡 <strong>Рекомендация:</strong> для финальной классификации используйте модель MobileNetV2 — она даст наилучшую точность. CNN с нуля — для изучения принципов. FFNN — для демонстрации ограничений полносвязных сетей на изображениях.
+  </div>
+</div>
+
+</main>
+
+<script>
+// ── Tab navigation ──────────────────────────────────────
+function show(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  // Draw canvas for the active section
+  setTimeout(() => drawAll(), 50);
+}
+
+// ── Colour palette ──────────────────────────────────────
+const C = {
+  bg:      '#111827',
+  grid:    '#1f2937',
+  ffnn:    '#f97316',
+  cnn:     '#22c55e',
+  mob:     '#a855f7',
+  text:    '#e2e8f0',
+  sub:     '#94a3b8',
+  arrow:   '#4b5563',
+  blue:    '#60a5fa',
+};
+
+function drawAll() {
+  drawOverview();
+  drawFFNN();
+  drawCNN();
+  drawTransfer();
+}
+
+// ── Overview: FFNN vs CNN sketch ────────────────────────
+function drawOverview() {
+  const c = document.getElementById('overviewCanvas');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0,0,W,H);
+
+  // Left: FFNN representation
+  ctx.fillStyle = C.ffnn;
+  ctx.font = 'bold 14px Segoe UI';
+  ctx.fillText('FFNN: изображение → плоский вектор', 30, 28);
+
+  // Draw a tiny image grid
+  const imgX = 30, imgY = 45, cell = 12, cols = 8, rows = 6;
+  const grays = [180,120,200,80,160,140,100,220,
+                 130,190,70,210,150,110,230,90,
+                 160,100,180,130,200,70,120,150];
+  for(let r=0; r<rows; r++) for(let col=0; col<cols; col++) {
+    const v = grays[(r*cols+col) % grays.length];
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(imgX + col*cell, imgY + r*cell, cell-1, cell-1);
+  }
+  ctx.strokeStyle = C.ffnn;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(imgX-2, imgY-2, cols*cell+2, rows*cell+2);
+
+  // Arrow + flatten label
+  ctx.fillStyle = C.arrow;
+  ctx.fillText('→ развернуть →', imgX + cols*cell + 8, imgY + rows*cell/2 + 5);
+
+  // Long flat vector
+  const vecX = imgX + cols*cell + 120;
+  for(let i=0; i<30; i++) {
+    const v = grays[i % grays.length];
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(vecX + i*8, imgY + rows*cell/2 - 8, 7, 16);
+  }
+  ctx.fillStyle = C.sub;
+  ctx.font = '11px Segoe UI';
+  ctx.fillText('30 000 чисел...', vecX + 250, imgY + rows*cell/2 + 5);
+
+  // Right: CNN representation
+  const ox = 480;
+  ctx.fillStyle = C.cnn;
+  ctx.font = 'bold 14px Segoe UI';
+  ctx.fillText('CNN: сохраняет пространственную структуру', ox, 28);
+
+  // Draw image
+  for(let r=0; r<rows; r++) for(let col=0; col<cols; col++) {
+    const v = grays[(r*cols+col) % grays.length];
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(ox + col*cell, imgY + r*cell, cell-1, cell-1);
+  }
+  ctx.strokeStyle = C.cnn;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(ox-2, imgY-2, cols*cell+2, rows*cell+2);
+
+  // Filter sliding
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(ox + 2*cell - 2, imgY + 1*cell - 2, 3*cell+2, 3*cell+2);
+
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = '11px Segoe UI';
+  ctx.fillText('3×3 фильтр', ox + 3*cell, imgY + rows*cell + 16);
+
+  // Arrow to feature maps
+  ctx.fillStyle = C.arrow;
+  ctx.font = '13px Segoe UI';
+  ctx.fillText('→', ox + cols*cell + 6, imgY + rows*cell/2 + 5);
+
+  // Feature maps stack
+  const fmx = ox + cols*cell + 24, fmy = imgY;
+  const fmColors = ['#22c55e','#3b82f6','#f97316','#a855f7'];
+  for(let i=0; i<4; i++) {
+    ctx.fillStyle = fmColors[i] + '33';
+    ctx.strokeStyle = fmColors[i];
+    ctx.lineWidth = 1;
+    ctx.fillRect(fmx + i*5, fmy + i*5, 40, 40);
+    ctx.strokeRect(fmx + i*5, fmy + i*5, 40, 40);
+  }
+  ctx.fillStyle = C.sub;
+  ctx.font = '11px Segoe UI';
+  ctx.fillText('карты признаков', fmx - 2, fmy + 55);
+
+  // Labels at bottom
+  ctx.fillStyle = C.ffnn;
+  ctx.font = '12px Segoe UI';
+  ctx.fillText('⚠ Теряет расположение пикселей', 30, H - 20);
+
+  ctx.fillStyle = C.cnn;
+  ctx.fillText('✓ Сохраняет, где находится каждый признак', ox, H - 20);
+}
+
+// ── FFNN diagram ────────────────────────────────────────
+function drawFFNN() {
+  const c = document.getElementById('ffnnCanvas');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = C.bg; ctx.fillRect(0,0,W,H);
+
+  const layers = [
+    { label: 'Вход\n30 000', n: 6, x: 80,  color: C.blue },
+    { label: 'Dense\n256',   n: 5, x: 250, color: C.ffnn },
+    { label: 'Dense\n128',   n: 4, x: 420, color: C.ffnn },
+    { label: 'Dense\n64',    n: 3, x: 590, color: C.ffnn },
+    { label: 'Sigmoid\n1',   n: 1, x: 760, color: '#f87171' },
+  ];
+  const cy = H / 2, r = 14, gap = 36;
+
+  // Connections
+  ctx.lineWidth = 0.5;
+  for(let li = 0; li < layers.length-1; li++) {
+    const la = layers[li], lb = layers[li+1];
+    const ay = cy - (la.n-1)*gap/2;
+    const by = cy - (lb.n-1)*gap/2;
+    for(let i=0; i<la.n; i++) for(let j=0; j<lb.n; j++) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.beginPath();
+      ctx.moveTo(la.x + r, ay + i*gap);
+      ctx.lineTo(lb.x - r, by + j*gap);
+      ctx.stroke();
+    }
+  }
+
+  // Nodes
+  layers.forEach(l => {
+    const startY = cy - (l.n-1)*gap/2;
+    for(let i=0; i<l.n; i++) {
+      ctx.beginPath();
+      ctx.arc(l.x, startY + i*gap, r, 0, Math.PI*2);
+      ctx.fillStyle = l.color + '33';
+      ctx.fill();
+      ctx.strokeStyle = l.color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    if(l.n === 6) {
+      ctx.fillStyle = C.sub; ctx.font = '11px Segoe UI';
+      ctx.fillText('...', l.x - 6, startY + l.n*gap + 6);
+    }
+  });
+
+  // Labels
+  layers.forEach(l => {
+    ctx.fillStyle = C.text;
+    ctx.font = '12px Segoe UI';
+    ctx.textAlign = 'center';
+    const lines = l.label.split('\n');
+    lines.forEach((line, i) => ctx.fillText(line, l.x, H - 30 + i*16));
+  });
+  ctx.textAlign = 'left';
+}
+
+// ── CNN diagram ──────────────────────────────────────────
+function drawCNN() {
+  const c = document.getElementById('cnnCanvas');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = C.bg; ctx.fillRect(0,0,W,H);
+
+  const blocks = [
+    { label: 'Input\n100×100×3',     w:50, h:90, x:40,  color:'#60a5fa' },
+    { label: 'Conv+BN\n+Pool\n50×50×32', w:30, h:75, x:145, color:C.cnn },
+    { label: 'Conv+BN\n+Pool\n25×25×64', w:22, h:60, x:240, color:C.cnn },
+    { label: 'Conv+BN\n+Pool\n12×12×128',w:16, h:48, x:330, color:C.cnn },
+    { label: 'Flatten',              w:10, h:36, x:415, color:'#fbbf24' },
+    { label: 'Dense\n128',           w:12, h:28, x:490, color:C.ffnn },
+    { label: 'Dense\n64',            w:10, h:20, x:570, color:C.ffnn },
+    { label: 'Sigmoid\n1',           w:10, h:12, x:645, color:'#f87171' },
+  ];
+
+  const cy = H/2 - 20;
+
+  blocks.forEach((b, i) => {
+    // shadow layers for 3D feel
+    for(let s=3; s>=0; s--) {
+      ctx.fillStyle = b.color + (s===0 ? '22' : '11');
+      ctx.strokeStyle = b.color + (s===0 ? 'cc' : '44');
+      ctx.lineWidth = s===0 ? 1.5 : 1;
+      ctx.fillRect(b.x + s*3, cy - b.h/2 - s*3, b.w, b.h);
+      ctx.strokeRect(b.x + s*3, cy - b.h/2 - s*3, b.w, b.h);
+    }
+
+    // Arrow to next
+    if(i < blocks.length-1) {
+      const nb = blocks[i+1];
+      ctx.strokeStyle = C.arrow;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(b.x + b.w + 4, cy);
+      ctx.lineTo(nb.x - 4, cy);
+      ctx.stroke();
+      // arrowhead
+      ctx.fillStyle = C.arrow;
+      ctx.beginPath();
+      ctx.moveTo(nb.x - 4, cy);
+      ctx.lineTo(nb.x - 10, cy - 4);
+      ctx.lineTo(nb.x - 10, cy + 4);
+      ctx.fill();
+    }
+
+    // Label
+    ctx.fillStyle = C.text;
+    ctx.font = '10px Segoe UI';
+    ctx.textAlign = 'center';
+    const lines = b.label.split('\n');
+    lines.forEach((line, li) => {
+      ctx.fillText(line, b.x + b.w/2, cy + b.h/2 + 18 + li*13);
+    });
+  });
+
+  // Filter illustration
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([3,3]);
+  ctx.strokeRect(40, cy - 45/2, 20, 20);
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = '10px Segoe UI';
+  ctx.textAlign = 'left';
+  ctx.fillText('3×3 фильтр', 42, cy - 45/2 - 6);
+
+  ctx.textAlign = 'left';
+}
+
+// ── Transfer Learning diagram ────────────────────────────
+function drawTransfer() {
+  const c = document.getElementById('transferCanvas');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = C.bg; ctx.fillRect(0,0,W,H);
+
+  // ImageNet source
+  ctx.fillStyle = '#1e3a5f';
+  ctx.strokeStyle = C.blue;
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, 20, 80, 140, 120, 8);
+  ctx.fillStyle = C.blue;
+  ctx.font = 'bold 12px Segoe UI';
+  ctx.textAlign = 'center';
+  ctx.fillText('ImageNet', 90, 104);
+  ctx.fillStyle = C.sub;
+  ctx.font = '11px Segoe UI';
+  ctx.fillText('1.4 млн фото', 90, 120);
+  ctx.fillText('1000 классов', 90, 136);
+  ctx.fillText('обучение ~неделю', 90, 152);
+  ctx.fillText('на GPU кластере', 90, 168);
+
+  // Arrow
+  arrow(ctx, 162, 140, 210, 140, C.blue);
+  ctx.fillStyle = C.sub; ctx.font='11px Segoe UI'; ctx.textAlign='center';
+  ctx.fillText('предобученные', 185, 133);
+  ctx.fillText('веса', 185, 146);
+
+  // MobileNetV2 base
+  ctx.fillStyle = '#3b0764' + '55';
+  ctx.strokeStyle = C.mob;
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, 212, 50, 200, 180, 8);
+  ctx.fillStyle = C.mob;
+  ctx.font = 'bold 12px Segoe UI';
+  ctx.textAlign = 'center';
+  ctx.fillText('MobileNetV2 (база)', 312, 74);
+
+  const fLayers = ['Слои 1-100: края, градиенты', 'Слои 100-120: текстуры', 'Слои 120-140: формы', 'Слои 140-155: части объектов'];
+  fLayers.forEach((t, i) => {
+    const frozen = i < 3;
+    ctx.fillStyle = frozen ? '#1e293b' : '#2d1b69';
+    ctx.strokeStyle = frozen ? '#374151' : C.mob;
+    ctx.lineWidth = 1;
+    ctx.fillRect(222, 86 + i*34, 180, 28);
+    ctx.strokeRect(222, 86 + i*34, 180, 28);
+    ctx.fillStyle = frozen ? '#6b7280' : C.mob;
+    ctx.font = '10px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText((frozen ? '🔒 ' : '🔓 ') + t, 312, 86 + i*34 + 17);
+  });
+
+  // Phase label
+  ctx.fillStyle = C.mob;
+  ctx.font = '10px Segoe UI';
+  ctx.textAlign = 'left';
+  ctx.fillText('Фаза 2: разморожены', 222, 232);
+
+  // Arrow to head
+  arrow(ctx, 414, 140, 460, 140, C.cnn);
+
+  // Our head
+  ctx.fillStyle = '#14532d' + '55';
+  ctx.strokeStyle = C.cnn;
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, 462, 80, 150, 120, 8);
+  ctx.fillStyle = C.cnn;
+  ctx.font = 'bold 12px Segoe UI';
+  ctx.textAlign = 'center';
+  ctx.fillText('Наша голова', 537, 102);
+  ctx.fillStyle = C.sub;
+  ctx.font = '11px Segoe UI';
+  ctx.fillText('GlobalAvgPool', 537, 120);
+  ctx.fillText('Dense(128) + BN', 537, 136);
+  ctx.fillText('Dropout(0.4)', 537, 152);
+  ctx.fillText('Dense(1, sigmoid)', 537, 168);
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = '10px Segoe UI';
+  ctx.fillText('← обучается на наших 168 фото', 537, 186);
+
+  // Arrow to result
+  arrow(ctx, 614, 140, 660, 140, C.cnn);
+
+  // Result
+  ctx.fillStyle = '#14532d' + '44';
+  ctx.strokeStyle = C.cnn;
+  roundRect(ctx, 662, 100, 110, 80, 8);
+  ctx.fillStyle = C.cnn;
+  ctx.font = 'bold 12px Segoe UI';
+  ctx.textAlign = 'center';
+  ctx.fillText('Результат', 717, 122);
+  ctx.fillStyle = C.text;
+  ctx.font = '12px Segoe UI';
+  ctx.fillText('85–95%', 717, 145);
+  ctx.fillStyle = C.sub;
+  ctx.font = '11px Segoe UI';
+  ctx.fillText('точность', 717, 162);
+
+  ctx.textAlign = 'left';
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y); ctx.arcTo(x+w, y, x+w, y+r, r);
+  ctx.lineTo(x+w, y+h-r); ctx.arcTo(x+w, y+h, x+w-r, y+h, r);
+  ctx.lineTo(x+r, y+h); ctx.arcTo(x, y+h, x, y+h-r, r);
+  ctx.lineTo(x, y+r); ctx.arcTo(x, y, x+r, y, r);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+}
+
+function arrow(ctx, x1, y1, x2, y2, color) {
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const a = Math.atan2(y2-y1, x2-x1);
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - 8*Math.cos(a-0.4), y2 - 8*Math.sin(a-0.4));
+  ctx.lineTo(x2 - 8*Math.cos(a+0.4), y2 - 8*Math.sin(a+0.4));
+  ctx.fill();
+}
+
+// Draw on first load
+window.addEventListener('load', drawAll);
+window.addEventListener('resize', drawAll);
+</script>
+
+</body>
+</html>
